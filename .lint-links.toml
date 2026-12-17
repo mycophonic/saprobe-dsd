@@ -26,4 +26,8 @@ exclude = [
   '^https://www\.paragonsns\.com/',
   '^https://www\.psaudio\.com/',
   '^https://choiceaudio\.com/',
+  # Times out from the Actions runners on some runs (2026-12-13, 2026-12-14)
+  # and answers 200 from a laptop; the product page stays as a citation,
+  # unchecked.
+  '^https://www\.nagraaudio\.com/',
 ]
