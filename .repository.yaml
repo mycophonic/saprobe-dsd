@@ -1,0 +1,11 @@
+description: "Pure Go DSD decoder for DSF and DSDIFF (DFF) files, with DSD-to-PCM conversion from DSD64 to DSD1024, to PCM from 44.1 to 705.6 kHz"
+topics:
+  - audio
+  - codec
+  - decoder
+  - dsd
+  - dsdiff
+  - dsf
+  - go
+  - golang
+  - pure-go
