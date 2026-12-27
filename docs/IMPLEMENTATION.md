@@ -16,7 +16,7 @@ The special case DSD64→705.6k uses a 4:1 bit-level converter (63-tap FIR) inst
 
 The stage 1 filter is Sebastian Gesemann's [dsd2pcm](https://code.google.com/archive/p/dsd2pcm/source) (2009, BSD license). It is the de facto reference implementation for DSD-to-PCM conversion. The same 96-tap filter is used by:
 
-- **ffmpeg** — incorporated into [`libavcodec/dsd.c`](https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/dsd.c) by Peter Ross (2014)
+- **ffmpeg** — incorporated into [`libavcodec/dsd.c`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavcodec/dsd.c) by Peter Ross (2014)
 - **dsd2dxd** — [extended fork](https://github.com/clone206/dsd2dxd) with alternative filter options
 - **dBpoweramp** — DSD decoder plugin
 - **foobar2000** — SACD input plugin
@@ -30,7 +30,7 @@ The filter is documented as: flat response up to 48 kHz, stopband rejection ~160
 Both saprobe and ffmpeg use the same Gesemann 96-tap symmetric FIR filter. The apparent difference in tap count is a storage convention:
 
 - saprobe stores 48 right-half coefficients in [`tables.go`](../internal/dsd/tables.go) (`htapsCount = 48`), exploiting symmetry during convolution.
-- ffmpeg stores 48 right-half coefficients in [`dsd.h`](https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/dsd.h) (`HTAPS = 48`), precomputing byte-level lookup tables for speed.
+- ffmpeg stores 48 right-half coefficients in [`dsd.h`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavcodec/dsd.h) (`HTAPS = 48`), precomputing byte-level lookup tables for speed.
 
 The effective filter is identical in both implementations: 96 taps, same coefficients, same frequency response. The difference is purely in execution strategy — ffmpeg trades 6 KB of lookup table memory for fewer runtime multiplications.
 
@@ -101,11 +101,11 @@ The −1 difference occurs only when the DSD byte count per channel is odd, caus
 
 ### ffmpeg DSD Pipeline Reference
 
-ffmpeg's DSD-to-PCM conversion is split across three components:
+ffmpeg's DSD-to-PCM conversion in FFmpeg 9.0, the release every FFmpeg link in this document points to, is split across three components:
 
-1. **Container demuxer** ([`dsfdec.c`](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/dsfdec.c), [`iff.c`](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/iff.c)): Reads DSF or DSDIFF containers. Sets `sample_rate = DSD_rate / 8`, presenting the DSD stream at its byte rate (e.g. DSD128 → 705,600 Hz).
+1. **Container demuxer** ([`dsfdec.c`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavformat/dsfdec.c), [`iff.c`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavformat/iff.c)): Reads DSF or DSDIFF containers. Sets `sample_rate = DSD_rate / 8`, presenting the DSD stream at its byte rate (e.g. DSD128 → 705,600 Hz).
 
-2. **DSD decoder** ([`dsddec.c`](https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/dsddec.c), [`dsd.c`](https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/dsd.c)): 8:1 decimation via the Gesemann 96-tap FIR, stored as 48 right-half coefficients ([`dsd.h`](https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/dsd.h): `HTAPS = 48`) with precomputed lookup tables. `ff_dsd2pcm_translate()` produces one float per DSD byte. No further decimation occurs inside the codec. Frame sample count is `avpkt->size / ch_count` (integer division, no padding).
+2. **DSD decoder** ([`dsddec.c`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavcodec/dsddec.c), [`dsd.c`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavcodec/dsd.c)): 8:1 decimation via the Gesemann 96-tap FIR, stored as 48 right-half coefficients ([`dsd.h`](https://github.com/FFmpeg/FFmpeg/blob/n9.0/libavcodec/dsd.h): `HTAPS = 48`) with precomputed lookup tables. `ff_dsd2pcm_translate()` produces one float per DSD byte. No further decimation occurs inside the codec. Frame sample count is `avpkt->size / ch_count` (integer division, no padding).
 
 3. **Resampler** (`libswresample`): When the user requests a different output rate (e.g. `-ar 352800`), the resampler performs additional decimation. Output count uses ceiling: `ceil(in_count * out_rate / in_rate)`. This is where the +1 sample difference originates for odd input counts.
 
